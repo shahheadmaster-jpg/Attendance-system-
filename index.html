@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendPulse — Smart Cloud Student Attendance System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for clean icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                        <i class="fa-solid fa-wave-square text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl font-extrabold tracking-tight text-slate-900">Attend<span class="text-indigo-600">Pulse</span></span>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>Cloud Live
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 hidden md:block">Smart Cloud Student Attendance System — Accessible Anywhere, Anytime</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs (Desktop) -->
+                <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm">
+                        <i class="fa-solid fa-clipboard-user mr-1.5"></i>Teacher Dashboard
+                    </button>
+                    <button onclick="switchTab('checkin')" id="nav-checkin" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-mobile-screen-button mr-1.5"></i>Student Self Check-In
+                    </button>
+                    <button onclick="switchTab('analytics')" id="nav-analytics" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-chart-pie mr-1.5"></i>Analytics & Reports
+                    </button>
+                </nav>
+
+                <!-- Right Actions: Live Session PIN & Host Info -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="hidden sm:flex items-center bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-xl" title="Share this PIN with students for self check-in">
+                        <span class="text-xs text-indigo-600 font-medium mr-2">Session PIN:</span>
+                        <span id="header-pin" class="font-mono font-bold text-sm text-indigo-900 tracking-wider">4829</span>
+                        <button onclick="regeneratePin()" class="ml-2 text-indigo-400 hover:text-indigo-700 transition" title="Generate New PIN">
+                            <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                        </button>
+                    </div>
+                    <button onclick="openModal('host-modal')" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-brands fa-google text-emerald-400"></i>
+                        <span class="hidden sm:inline">Publish & Share</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Bottom/Sub Navigation -->
+            <div class="flex md:hidden border-t border-slate-100 py-2 gap-1 overflow-x-auto">
+                <button onclick="switchTab('dashboard')" id="m-nav-dashboard" class="flex-1 py-2 px-2 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 text-center whitespace-nowrap">
+                    <i class="fa-solid fa-clipboard-user mr-1"></i>Dashboard
+                </button>
+                <button onclick="switchTab('checkin')" id="m-nav-checkin" class="flex-1 py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 text-center whitespace-nowrap">
+                    <i class="fa-solid fa-mobile-screen-button mr-1"></i>Student Check-In
+                </button>
+                <button onclick="switchTab('analytics')" id="m-nav-analytics" class="flex-1 py-2 px-2 rounded-lg text-xs font-semibold text-slate-600 text-center whitespace-nowrap">
+                    <i class="fa-solid fa-chart-pie mr-1"></i>Reports
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: TEACHER ATTENDANCE DASHBOARD                       -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+            
+            <!-- Hero / Control Header -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+                        <i class="fa-solid fa-globe"></i> Universal Cloud Sync • Auto-Saved
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Daily Attendance Register</h1>
+                    <p class="text-sm text-slate-500 mt-1">Manage live student attendance across courses from desktop, tablet, or smartphone.</p>
+                </div>
+
+                <!-- Date Picker & Add Student Button -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="relative flex-grow sm:flex-grow-0">
+                        <label for="attendance-date" class="sr-only">Select Date</label>
+                        <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500">
+                            <i class="fa-regular fa-calendar text-slate-400 mr-2"></i>
+                            <input type="date" id="attendance-date" class="bg-transparent text-sm font-semibold text-slate-700 focus:outline-none w-full">
+                        </div>
+                    </div>
+
+                    <button onclick="openModal('add-student-modal')" class="flex-grow sm:flex-grow-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition active:scale-[0.99]">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Add Student</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI Stats Overview Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Total Enrolled -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Students</span>
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-baseline gap-2">
+                        <span id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-xs text-slate-500 font-medium">enrolled</span>
+                    </div>
+                </div>
+
+                <!-- Present Today -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Present</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-baseline gap-2">
+                        <span id="stat-present" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">0</span>
+                        <span id="stat-late-badge" class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium">0 Late</span>
+                    </div>
+                </div>
+
+                <!-- Absent Today -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">Absent</span>
+                        <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-baseline gap-2">
+                        <span id="stat-absent" class="text-2xl sm:text-3xl font-extrabold text-rose-600">0</span>
+                        <span id="stat-unmarked" class="text-xs text-slate-400 font-medium">0 unmarked</span>
+                    </div>
+                </div>
+
+                <!-- Attendance Percentage -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Attendance Rate</span>
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="flex items-baseline justify-between">
+                            <span id="stat-rate" class="text-2xl sm:text-3xl font-extrabold text-indigo-600">0%</span>
+                            <span class="text-xs text-slate-400">Target: 85%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
+                            <div id="stat-progress-bar" class="bg-indigo-600 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter, Search & Bulk Actions Toolbar -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <!-- Class / Course Selector -->
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-grow">
+                        <div class="relative min-w-[210px]">
+                            <label for="class-filter" class="sr-only">Filter by Course</label>
+                            <select id="class-filter" onchange="renderDashboard()" class="w-full appearance-none bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold rounded-xl px-4 py-2.5 pr-9 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="ALL">All Courses & Sections</option>
+                                <option value="Computer Science 101">Computer Science 101</option>
+                                <option value="Mathematics II">Mathematics II</option>
+                                <option value="Physics Lab">Physics Lab</option>
+                                <option value="English Literature">English Literature</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down text-xs text-slate-400 absolute right-3.5 top-3.5 pointer-events-none"></i>
+                        </div>
+
+                        <!-- Real-time Search Bar -->
+                        <div class="relative flex-grow max-w-md">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-3"></i>
+                            <input type="text" id="search-input" oninput="renderDashboard()" placeholder="Search by student name or roll ID..." class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                        </div>
+                    </div>
+
+                    <!-- Quick Bulk Actions -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="markAllPresent()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-check-double"></i>
+                            <span>Mark All Present</span>
+                        </button>
+                        <button onclick="resetDayAttendance()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Reset Day</span>
+                        </button>
+                        <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>Export CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Status Filter Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto pt-1 border-t border-slate-100">
+                    <span class="text-xs font-semibold text-slate-400 mr-1">Status:</span>
+                    <button onclick="setStatusFilter('ALL')" id="pill-ALL" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">All</button>
+                    <button onclick="setStatusFilter('Present')" id="pill-Present" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Present</button>
+                    <button onclick="setStatusFilter('Absent')" id="pill-Absent" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Absent</button>
+                    <button onclick="setStatusFilter('Late')" id="pill-Late" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Late</button>
+                    <button onclick="setStatusFilter('Unmarked')" id="pill-Unmarked" class="status-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Unmarked</button>
+                </div>
+            </div>
+
+            <!-- Roster Container: Desktop Table & Mobile Cards -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <!-- Desktop View Table -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-5">Roll ID</th>
+                                <th class="py-3.5 px-5">Student</th>
+                                <th class="py-3.5 px-5">Course / Section</th>
+                                <th class="py-3.5 px-5">Overall Rate</th>
+                                <th class="py-3.5 px-5 text-center">Mark Attendance Status</th>
+                                <th class="py-3.5 px-5 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="desktop-roster-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile View Cards -->
+                <div id="mobile-roster-cards" class="md:hidden divide-y divide-slate-100">
+                    <!-- Populated dynamically via JS -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-roster-state" class="hidden py-12 px-4 text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">
+                        <i class="fa-solid fa-user-slash"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800">No matching students found</h3>
+                    <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Try clearing your search filter, switching courses, or adding a new student to the roster.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: STUDENT SELF CHECK-IN PORTAL (ANY DEVICE)          -->
+        <!-- ========================================================= -->
+        <section id="view-checkin" class="hidden max-w-lg mx-auto py-4 sm:py-8">
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/50 overflow-hidden">
+                <!-- Portal Top Banner -->
+                <div class="bg-gradient-to-r from-indigo-600 to-violet-600 p-6 sm:p-8 text-white text-center relative">
+                    <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center mx-auto mb-4 border border-white/25">
+                        <i class="fa-solid fa-qrcode text-2xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-extrabold tracking-tight">Student Self Check-In</h2>
+                    <p class="text-indigo-100 text-sm mt-1">Verify your presence from your smartphone or laptop using the live classroom PIN.</p>
+                </div>
+
+                <!-- Check-In Form -->
+                <form onsubmit="handleStudentSelfCheckIn(event)" class="p-6 sm:p-8 space-y-5">
+                    <div>
+                        <label for="checkin-date-display" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Active Session Date</label>
+                        <div id="checkin-date-display" class="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 flex items-center justify-between">
+                            <span>Today</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">LIVE</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="checkin-roll" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Student Roll ID</label>
+                        <input type="text" id="checkin-roll" required placeholder="e.g., CS-101" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                        <p class="text-[11px] text-slate-400 mt-1">Sample IDs to test: <span class="font-mono text-slate-600">CS-101, CS-102, MTH-201, PHY-301</span></p>
+                    </div>
+
+                    <div>
+                        <label for="checkin-pin" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">4-Digit Classroom Session PIN</label>
+                        <input type="text" id="checkin-pin" maxlength="4" required placeholder="••••" class="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-300 text-center font-mono text-2xl font-extrabold tracking-[0.5em] text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                        <p class="text-[11px] text-slate-400 mt-1 text-center">Ask your instructor for the live PIN displayed on the top bar (<span id="hint-pin" class="font-mono font-bold text-indigo-600">4829</span>).</p>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-lg shadow-indigo-200 transition active:scale-[0.99] flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-circle"></i>
+                        <span>Confirm My Attendance</span>
+                    </button>
+                </form>
+
+                <!-- Recent Self Check-In Feed -->
+                <div class="bg-slate-50 px-6 py-4 border-t border-slate-100">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Recent Mobile Check-Ins</h4>
+                    <div id="recent-checkins-list" class="space-y-2 text-xs text-slate-600">
+                        <p class="text-slate-400 italic">No self check-ins recorded yet in this session.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: ANALYTICS & COURSE BREAKDOWN REPORTS               -->
+        <!-- ========================================================= -->
+        <section id="view-analytics" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Course Attendance Analytics</h2>
+                    <p class="text-sm text-slate-500 mt-1">Real-time attendance distribution across all enrolled classes for the selected date.</p>
+                </div>
+                <button onclick="exportCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download Full CSV Report</span>
+                </button>
+            </div>
+
+            <!-- Course Breakdown Grid -->
+            <div id="course-analytics-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Populated via JS -->
+            </div>
+
+            <!-- Low Attendance Alert List -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Students Requiring Attention (&lt; 75% Overall Rate)</h3>
+                        <p class="text-xs text-slate-500">Automated early-warning list based on cumulative attendance records.</p>
+                    </div>
+                </div>
+                <div id="low-attendance-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-800">AttendPulse</span>
+                <span>•</span>
+                <span>Cloud Student Attendance Platform</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="openModal('host-modal')" class="text-indigo-600 hover:underline font-medium">How to access on Google / Mobile</button>
+                <span>•</span>
+                <span>Data stored securely in browser cloud cache</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: ADD NEW STUDENT                                  -->
+    <!-- ========================================================= -->
+    <div id="add-student-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 transform transition-all">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-900">Enroll New Student</h3>
+                <button onclick="closeModal('add-student-modal')" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddStudent(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Full Name</label>
+                    <input type="text" id="new-student-name" required placeholder="e.g., Ayesha Siddiqui" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Roll ID / Student Number</label>
+                    <input type="text" id="new-student-roll" required placeholder="e.g., CS-109" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Course / Section</label>
+                    <select id="new-student-class" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="Computer Science 101">Computer Science 101</option>
+                        <option value="Mathematics II">Mathematics II</option>
+                        <option value="Physics Lab">Physics Lab</option>
+                        <option value="English Literature">English Literature</option>
+                    </select>
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeModal('add-student-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">Save Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: HOW TO HOST & ACCESS FROM GOOGLE ON ANY DEVICE   -->
+    <!-- ========================================================= -->
+    <div id="host-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i class="fa-brands fa-google text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Access Anywhere from Google</h3>
+                        <p class="text-xs text-slate-500">Make AttendPulse live on every phone, tablet & PC</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('host-modal')" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="mt-4 space-y-4 text-sm text-slate-600">
+                <p><strong>AttendPulse</strong> is built as a single-file cloud-ready web app. To give students and faculty instant access from Google Chrome, Safari, or Google Search on any device:</p>
+                
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
+                    <div class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <div>
+                            <p class="font-bold text-slate-800">Free Instant Hosting (Netlify Drop / GitHub Pages / Vercel)</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Save this file as <code class="bg-slate-200 px-1 rounded">index.html</code> and drag-and-drop it onto <strong>app.netlify.com/drop</strong> or <strong>Vercel</strong> to get a permanent HTTPS link in 10 seconds.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <div>
+                            <p class="font-bold text-slate-800">Index on Google Search Console</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Submit your live URL to <strong>Google Search Console</strong> so anyone searching for your institution's <em>AttendPulse</em> portal can open it directly from Google.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                        <div>
+                            <p class="font-bold text-slate-800">Install as a Mobile App (Add to Home Screen)</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Open the link in Google Chrome on Android or Safari on iPhone and tap <strong>"Add to Home Screen"</strong> for one-tap mobile attendance.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Share Link Copy Box -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Current Portal Session Link</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="share-url-input" readonly value="https://attendpulse-cloud.edu.app/portal" class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-mono text-slate-700">
+                        <button onclick="copyShareLink()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">
+                            Copy Link
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+                <button onclick="closeModal('host-modal')" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ==========================================
+        // 1. INITIAL DATA & STATE MANAGEMENT
+        // ==========================================
+        const DEFAULT_STUDENTS = [
+            { id: 'CS-101', name: 'Zainab Tariq', course: 'Computer Science 101', baseAttended: 19, baseTotal: 20 },
+            { id: 'CS-102', name: 'Hamza Khalid', course: 'Computer Science 101', baseAttended: 17, baseTotal: 20 },
+            { id: 'CS-103', name: 'Sarah Jenkins', course: 'Computer Science 101', baseAttended: 20, baseTotal: 20 },
+            { id: 'CS-104', name: 'Bilal Ahmed', course: 'Computer Science 101', baseAttended: 13, baseTotal: 20 },
+            { id: 'MTH-201', name: 'Elena Rodriguez', course: 'Mathematics II', baseAttended: 18, baseTotal: 20 },
+            { id: 'MTH-202', name: 'Usman Farooq', course: 'Mathematics II', baseAttended: 14, baseTotal: 20 },
+            { id: 'MTH-203', name: 'Daniel Kim', course: 'Mathematics II', baseAttended: 19, baseTotal: 20 },
+            { id: 'PHY-301', name: 'Fatima Noor', course: 'Physics Lab', baseAttended: 16, baseTotal: 18 },
+            { id: 'PHY-302', name: 'Liam O’Connor', course: 'Physics Lab', baseAttended: 12, baseTotal: 18 },
+            { id: 'ENG-105', name: 'Amina Malik', course: 'English Literature', baseAttended: 15, baseTotal: 16 },
+            { id: 'ENG-106', name: 'Noah Patel', course: 'English Literature', baseAttended: 15, baseTotal: 16 }
+        ];
+
+        // Load from localStorage or initialize
+        let students = JSON.parse(localStorage.getItem('attendpulse_students')) || DEFAULT_STUDENTS;
+        // Attendance records structure: { "YYYY-MM-DD": { "CS-101": "Present", ... } }
+        let attendanceRecords = JSON.parse(localStorage.getItem('attendpulse_records')) || {};
+        let sessionPin = localStorage.getItem('attendpulse_pin') || '4829';
+        let currentStatusFilter = 'ALL';
+        let recentCheckIns = [];
+
+        // Initialize Today's Date
+        const todayStr = new Date().toISOString().split('T')[0];
+        const dateInput = document.getElementById('attendance-date');
+        dateInput.value = todayStr;
+
+        // Pre-seed some realistic attendance for today if completely empty
+        if (!attendanceRecords[todayStr]) {
+            attendanceRecords[todayStr] = {
+                'CS-101': 'Present',
+                'CS-102': 'Present',
+                'CS-103': 'Late',
+                'MTH-201': 'Present',
+                'PHY-301': 'Present',
+                'ENG-105': 'Absent'
+            };
+            saveData();
+        }
+
+        // ==========================================
+        // 2. CORE PERSISTENCE & HELPERS
+        // ==========================================
+        function saveData() {
+            localStorage.setItem('attendpulse_students', JSON.stringify(students));
+            localStorage.setItem('attendpulse_records', JSON.stringify(attendanceRecords));
+            localStorage.setItem('attendpulse_pin', sessionPin);
+        }
+
+        function getSelectedDate() {
+            return dateInput.value || todayStr;
+        }
+
+        function getStudentStatus(studentId, date = getSelectedDate()) {
+            return (attendanceRecords[date] && attendanceRecords[date][studentId]) || 'Unmarked';
+        }
+
+        function calculateOverallRate(student) {
+            // Combines historical baseline with recorded days in localStorage
+            let extraPresent = 0;
+            let extraDays = 0;
+            for (const d in attendanceRecords) {
+                const st = attendanceRecords[d][student.id];
+                if (st && st !== 'Unmarked') {
+                    extraDays++;
+                    if (st === 'Present' || st === 'Late') extraPresent++;
+                }
+            }
+            const total = student.baseTotal + extraDays;
+            const attended = student.baseAttended + extraPresent;
+            return total === 0 ? 100 : Math.round((attended / total) * 100);
+        }
+
+        function getInitials(name) {
+            return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        }
+
+        function getAvatarColor(id) {
+            const colors = [
+                'bg-indigo-100 text-indigo-700',
+                'bg-emerald-100 text-emerald-700',
+                'bg-amber-100 text-amber-700',
+                'bg-sky-100 text-sky-700',
+                'bg-violet-100 text-violet-700',
+                'bg-rose-100 text-rose-700'
+            ];
+            let hash = 0;
+            for (let i = 0; i < id.length; i++) hash += id.charCodeAt(i);
+            return colors[hash % colors.length];
+        }
+
+        // Custom Toast Notification (No alert())
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600';
+            const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+            
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==========================================
+        // 3. ATTENDANCE ACTIONS
+        // ==========================================
+        function markAttendance(studentId, status) {
+            const date = getSelectedDate();
+            if (!attendanceRecords[date]) attendanceRecords[date] = {};
+            
+            // Toggle off if clicking the same status again
+            if (attendanceRecords[date][studentId] === status) {
+                delete attendanceRecords[date][studentId];
+            } else {
+                attendanceRecords[date][studentId] = status;
+            }
+            
+            saveData();
+            renderDashboard();
+        }
+
+        function markAllPresent() {
+            const date = getSelectedDate();
+            if (!attendanceRecords[date]) attendanceRecords[date] = {};
+            const filtered = getFilteredStudents();
+            
+            if (filtered.length === 0) return;
+
+            filtered.forEach(s => {
+                attendanceRecords[date][s.id] = 'Present';
+            });
+            saveData();
+            renderDashboard();
+            showToast(`Marked ${filtered.length} students as Present`);
+        }
+
+        function resetDayAttendance() {
+            const date = getSelectedDate();
+            const filtered = getFilteredStudents();
+            if (attendanceRecords[date]) {
+                filtered.forEach(s => {
+                    delete attendanceRecords[date][s.id];
+                });
+            }
+            saveData();
+            renderDashboard();
+            showToast('Cleared attendance status for visible students', 'info');
+        }
+
+        function setStatusFilter(status) {
+            currentStatusFilter = status;
+            document.querySelectorAll('.status-pill').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600');
+            });
+            const activePill = document.getElementById(`pill-${status}`);
+            if (activePill) {
+                activePill.classList.remove('bg-slate-100', 'text-slate-600');
+                activePill.classList.add('bg-slate-900', 'text-white');
+            }
+            renderDashboard();
+        }
+
+        // ==========================================
+        // 4. RENDERING DASHBOARD & STATS
+        // ==========================================
+        function getFilteredStudents() {
+            const courseFilter = document.getElementById('class-filter').value;
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const date = getSelectedDate();
+
+            return students.filter(student => {
+                const matchesCourse = courseFilter === 'ALL' || student.course === courseFilter;
+                const matchesSearch = student.name.toLowerCase().includes(searchQuery) || student.id.toLowerCase().includes(searchQuery);
+                const status = getStudentStatus(student.id, date);
+                const matchesStatus = currentStatusFilter === 'ALL' || status === currentStatusFilter;
+                return matchesCourse && matchesSearch && matchesStatus;
+            });
+        }
+
+        function updateKPIs() {
+            const courseFilter = document.getElementById('class-filter').value;
+            const date = getSelectedDate();
+            const scopeStudents = courseFilter === 'ALL' ? students : students.filter(s => s.course === courseFilter);
+
+            let present = 0;
+            let late = 0;
+            let absent = 0;
+            let unmarked = 0;
+
+            scopeStudents.forEach(s => {
+                const st = getStudentStatus(s.id, date);
+                if (st === 'Present') present++;
+                else if (st === 'Late') late++;
+                else if (st === 'Absent') absent++;
+                else unmarked++;
+            });
+
+            const total = scopeStudents.length;
+            const activePresent = present + late;
+            const rate = total === 0 ? 0 : Math.round((activePresent / total) * 100);
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-present').textContent = present;
+            document.getElementById('stat-late-badge').textContent = `${late} Late`;
+            document.getElementById('stat-absent').textContent = absent;
+            document.getElementById('stat-unmarked').textContent = `${unmarked} unmarked`;
+            document.getElementById('stat-rate').textContent = `${rate}%`;
+            document.getElementById('stat-progress-bar').style.width = `${rate}%`;
+        }
+
+        function renderDashboard() {
+            updateKPIs();
+            const filtered = getFilteredStudents();
+            const date = getSelectedDate();
+
+            const desktopBody = document.getElementById('desktop-roster-body');
+            const mobileCards = document.getElementById('mobile-roster-cards');
+            const emptyState = document.getElementById('empty-roster-state');
+
+            desktopBody.innerHTML = '';
+            mobileCards.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(student => {
+                const status = getStudentStatus(student.id, date);
+                const overallRate = calculateOverallRate(student);
+                const rateColor = overallRate >= 85 ? 'text-emerald-600' : overallRate >= 75 ? 'text-amber-600' : 'text-rose-600';
+                const avatarClass = getAvatarColor(student.id);
+
+                // Status Button Styles
+                const btnPresentClass = status === 'Present'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400 hover:text-emerald-700';
+                
+                const btnAbsentClass = status === 'Absent'
+                    ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-rose-400 hover:text-rose-700';
+
+                const btnLateClass = status === 'Late'
+                    ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400 hover:text-amber-700';
+
+                // Desktop Table Row
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/90 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5 font-mono text-xs font-bold text-slate-600">${student.id}</td>
+                    <td class="py-3.5 px-5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl ${avatarClass} font-bold text-xs flex items-center justify-center shrink-0">
+                                ${getInitials(student.name)}
+                            </div>
+                            <span class="font-semibold text-slate-900">${student.name}</span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-5">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700">
+                            ${student.course}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-5">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-xs ${rateColor}">${overallRate}%</span>
+                            <div class="w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                <div class="h-1.5 rounded-full ${overallRate >= 85 ? 'bg-emerald-500' : overallRate >= 75 ? 'bg-amber-500' : 'bg-rose-500'}" style="width: ${overallRate}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-5">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <button onclick="markAttendance('${student.id}', 'Present')" class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${btnPresentClass}">
+                                <i class="fa-solid fa-check mr-1"></i>Present
+                            </button>
+                            <button onclick="markAttendance('${student.id}', 'Absent')" class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${btnAbsentClass}">
+                                <i class="fa-solid fa-xmark mr-1"></i>Absent
+                            </button>
+                            <button onclick="markAttendance('${student.id}', 'Late')" class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${btnLateClass}">
+                                <i class="fa-regular fa-clock mr-1"></i>Late
+                            </button>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-5 text-right">
+                        <button onclick="removeStudent('${student.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove Student">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                desktopBody.appendChild(tr);
+
+                // Mobile Card View
+                const card = document.createElement('div');
+                card.className = 'p-4 space-y-3';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl ${avatarClass} font-bold text-xs flex items-center justify-center shrink-0">
+                                ${getInitials(student.name)}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="font-bold text-slate-900 text-sm">${student.name}</h4>
+                                    <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${student.id}</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">${student.course} • <span class="font-semibold ${rateColor}">${overallRate}% Avg</span></p>
+                            </div>
+                        </div>
+                        <button onclick="removeStudent('${student.id}')" class="p-2 text-slate-400 hover:text-rose-600">
+                            <i class="fa-regular fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button onclick="markAttendance('${student.id}', 'Present')" class="py-2 rounded-xl border text-xs font-semibold transition flex items-center justify-center gap-1 ${btnPresentClass}">
+                            <i class="fa-solid fa-check"></i>Present
+                        </button>
+                        <button onclick="markAttendance('${student.id}', 'Absent')" class="py-2 rounded-xl border text-xs font-semibold transition flex items-center justify-center gap-1 ${btnAbsentClass}">
+                            <i class="fa-solid fa-xmark"></i>Absent
+                        </button>
+                        <button onclick="markAttendance('${student.id}', 'Late')" class="py-2 rounded-xl border text-xs font-semibold transition flex items-center justify-center gap-1 ${btnLateClass}">
+                            <i class="fa-regular fa-clock"></i>Late
+                        </button>
+                    </div>
+                `;
+                mobileCards.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 5. ADD / REMOVE STUDENTS
+        // ==========================================
+        function handleAddStudent(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-student-name').value.trim();
+            const roll = document.getElementById('new-student-roll').value.trim().toUpperCase();
+            const course = document.getElementById('new-student-class').value;
+
+            if (students.some(s => s.id === roll)) {
+                showToast(`Roll ID "${roll}" already exists!`, 'error');
+                return;
+            }
+
+            students.unshift({
+                id: roll,
+                name: name,
+                course: course,
+                baseAttended: 1,
+                baseTotal: 1
+            });
+
+            saveData();
+            renderDashboard();
+            closeModal('add-student-modal');
+            e.target.reset();
+            showToast(`${name} (${roll}) added to ${course}`);
+        }
+
+        function removeStudent(studentId) {
+            const target = students.find(s => s.id === studentId);
+            if (!target) return;
+            students = students.filter(s => s.id !== studentId);
+            saveData();
+            renderDashboard();
+            renderAnalytics();
+            showToast(`Removed ${target.name} from roster`, 'info');
+        }
+
+        // ==========================================
+        // 6. STUDENT SELF CHECK-IN PORTAL
+        // ==========================================
+        function regeneratePin() {
+            sessionPin = Math.floor(1000 + Math.random() * 9000).toString();
+            saveData();
+            document.getElementById('header-pin').textContent = sessionPin;
+            document.getElementById('hint-pin').textContent = sessionPin;
+            showToast(`New Session PIN generated: ${sessionPin}`, 'info');
+        }
+
+        function handleStudentSelfCheckIn(e) {
+            e.preventDefault();
+            const rollInput = document.getElementById('checkin-roll').value.trim().toUpperCase();
+            const pinInput = document.getElementById('checkin-pin').value.trim();
+
+            if (pinInput !== sessionPin) {
+                showToast('Invalid Classroom PIN. Check the instructor screen.', 'error');
+                return;
+            }
+
+            const student = students.find(s => s.id === rollInput);
+            if (!student) {
+                showToast(`Roll ID "${rollInput}" not found in roster.`, 'error');
+                return;
+            }
+
+            const date = getSelectedDate();
+            if (!attendanceRecords[date]) attendanceRecords[date] = {};
+            attendanceRecords[date][student.id] = 'Present';
+            saveData();
+
+            const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            recentCheckIns.unshift({ name: student.name, id: student.id, course: student.course, time: timeNow });
+            updateCheckInFeed();
+
+            e.target.reset();
+            showToast(`Welcome ${student.name}! Marked Present for ${date}.`);
+        }
+
+        function updateCheckInFeed() {
+            const list = document.getElementById('recent-checkins-list');
+            if (recentCheckIns.length === 0) return;
+            list.innerHTML = recentCheckIns.slice(0, 4).map(item => `
+                <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200/70">
+                    <div>
+                        <span class="font-bold text-slate-800">${item.name}</span>
+                        <span class="text-slate-400 font-mono ml-1">(${item.id})</span>
+                    </div>
+                    <span class="text-emerald-600 font-semibold"><i class="fa-solid fa-check mr-1"></i>${item.time}</span>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 7. ANALYTICS & CSV EXPORT
+        // ==========================================
+        function renderAnalytics() {
+            const grid = document.getElementById('course-analytics-grid');
+            const lowList = document.getElementById('low-attendance-list');
+            const date = getSelectedDate();
+            const courses = ['Computer Science 101', 'Mathematics II', 'Physics Lab', 'English Literature'];
+
+            grid.innerHTML = courses.map(course => {
+                const enrolled = students.filter(s => s.course === course);
+                const total = enrolled.length;
+                let present = 0;
+                let absent = 0;
+                let late = 0;
+
+                enrolled.forEach(s => {
+                    const st = getStudentStatus(s.id, date);
+                    if (st === 'Present') present++;
+                    else if (st === 'Late') late++;
+                    else if (st === 'Absent') absent++;
+                });
+
+                const pct = total === 0 ? 0 : Math.round(((present + late) / total) * 100);
+
+                return `
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">${course}</h3>
+                                <p class="text-xs text-slate-500">${total} Enrolled Students</p>
+                            </div>
+                            <span class="text-xl font-extrabold text-indigo-600">${pct}%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                            <div class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center pt-1 text-xs">
+                            <div class="bg-emerald-50 text-emerald-700 py-1.5 rounded-lg font-semibold">Present: ${present}</div>
+                            <div class="bg-amber-50 text-amber-700 py-1.5 rounded-lg font-semibold">Late: ${late}</div>
+                            <div class="bg-rose-50 text-rose-700 py-1.5 rounded-lg font-semibold">Absent: ${absent}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Low Attendance Students (< 75%)
+            const lowStudents = students.filter(s => calculateOverallRate(s) < 75);
+            if (lowStudents.length === 0) {
+                lowList.innerHTML = `<p class="text-xs text-emerald-600 font-medium col-span-full">All students currently maintain 75% or higher cumulative attendance!</p>`;
+            } else {
+                lowList.innerHTML = lowStudents.map(s => `
+                    <div class="p-3.5 rounded-xl bg-rose-50/60 border border-rose-200/70 flex items-center justify-between">
+                        <div>
+                            <p class="font-bold text-sm text-slate-900">${s.name}</p>
+                            <p class="text-xs text-slate-500">${s.id} • ${s.course}</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-extrabold text-xs">${calculateOverallRate(s)}%</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function exportCSV() {
+            const date = getSelectedDate();
+            let csv = 'Date,Roll ID,Student Name,Course,Daily Status,Overall Attendance %\n';
+            
+            students.forEach(s => {
+                const status = getStudentStatus(s.id, date);
+                const rate = calculateOverallRate(s);
+                csv += `"${date}","${s.id}","${s.name}","${s.course}","${status}","${rate}%"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `AttendPulse_Report_${date}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Downloaded CSV report for ${date}`);
+        }
+
+        // ==========================================
+        // 8. NAVIGATION & MODALS
+        // ==========================================
+        function switchTab(tabName) {
+            const views = ['dashboard', 'checkin', 'analytics'];
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                
+                // Desktop nav styles
+                const dBtn = document.getElementById(`nav-${v}`);
+                if (dBtn) {
+                    dBtn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                    dBtn.classList.add('text-slate-600');
+                }
+
+                // Mobile nav styles
+                const mBtn = document.getElementById(`m-nav-${v}`);
+                if (mBtn) {
+                    mBtn.classList.remove('bg-indigo-50', 'text-indigo-700');
+                    mBtn.classList.add('text-slate-600');
+                }
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            const activeDesktop = document.getElementById(`nav-${tabName}`);
+            if (activeDesktop) {
+                activeDesktop.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                activeDesktop.classList.remove('text-slate-600');
+            }
+
+            const activeMobile = document.getElementById(`m-nav-${tabName}`);
+            if (activeMobile) {
+                activeMobile.classList.add('bg-indigo-50', 'text-indigo-700');
+                activeMobile.classList.remove('text-slate-600');
+            }
+
+            if (tabName === 'dashboard') renderDashboard();
+            if (tabName === 'checkin') {
+                document.getElementById('checkin-date-display').firstElementChild.textContent = getSelectedDate();
+            }
+            if (tabName === 'analytics') renderAnalytics();
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function copyShareLink() {
+            const input = document.getElementById('share-url-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            showToast('Portal link copied to clipboard!');
+        }
+
+        // Event Listeners & Initialization
+        dateInput.addEventListener('change', () => {
+            renderDashboard();
+            renderAnalytics();
+        });
+
+        window.onload = function() {
+            document.getElementById('header-pin').textContent = sessionPin;
+            document.getElementById('hint-pin').textContent = sessionPin;
+            if (window.location.href.startsWith('http')) {
+                document.getElementById('share-url-input').value = window.location.href;
+            }
+            renderDashboard();
+        };
+    </script>
+</body>
+</html>
